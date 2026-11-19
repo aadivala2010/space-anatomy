@@ -2327,7 +2327,7 @@ function makeLand(list, stage, info) {
   }
   function load() {
     const U = "https://cdn.jsdelivr.net/npm/three@0.160.0/", J = U + "examples/jsm/postprocessing/";
-    loading ||= Promise.all([U + "+esm", J + "EffectComposer.js/+esm", J + "RenderPass.js/+esm", J + "UnrealBloomPass.js/+esm", J + "OutputPass.js/+esm", J + "ShaderPass.js/+esm", J + "Pass.js/+esm", U + "examples/jsm/shaders/FXAAShader.js/+esm", U + "examples/jsm/utils/BufferGeometryUtils.js/+esm"].map((u) => import(u)))
+    loading ||= Promise.all([U + "+esm", J + "EffectComposer.js/+esm", J + "RenderPass.js/+esm", J + "UnrealBloomPass.js/+esm", J + "OutputPass.js/+esm", J + "ShaderPass.js/+esm", J + "Pass.js/+esm", U + "examples/jsm/shaders/FXAAShader.js/+esm", U + "examples/jsm/utils/BufferGeometryUtils.js/+esm", U + "examples/jsm/loaders/GLTFLoader.js/+esm"].map((u) => import(u)))
       // a frame asked for while three.js was still loading gets drawn now (paused, nothing else would redraw it)
       .then(([T, ...adds]) => { THREE = T; X = Object.assign({}, ...adds); G = shared(); prebuild(); if (waitT !== null) draw(waitT); })
       .catch((e) => { dead = true; console.warn("3-D views unavailable:", e); });
@@ -2384,7 +2384,7 @@ void main() { gl_FragColor = texture2D(tFx, vUv); }`, depthTest: false, depthWri
     // anti-aliasing: FXAA on the finished image (MSAA on a half-float target costs too much on integrated GPUs)
     const fxaa = new X.ShaderPass(X.FXAAShader); composer.addPass(fxaa);
     const aa = (on) => { DRS.msaa = on; fxaa.enabled = !on; for (const rt of [composer.renderTarget1, composer.renderTarget2]) { rt.samples = on ? 4 : 0; rt.dispose(); } };
-    const pmrem = new THREE.PMREMGenerator(renderer), loader = new THREE.TextureLoader(), cache = {};
+    const pmrem = new THREE.PMREMGenerator(renderer), loader = new THREE.TextureLoader(), gltf = new X.GLTFLoader(), cache = {}, models = {};
     loader.setCrossOrigin("anonymous");
     return {
       renderer, camera, composer, pass, pmrem, fxaa, aa, fxU, w: 0, h: 0, shake: 0, rt: 0, clock: { value: 0 }, // clock: rt as a shader uniform
@@ -2392,13 +2392,16 @@ void main() { gl_FragColor = texture2D(tFx, vUv); }`, depthTest: false, depthWri
       img(url, srgb) {
         return (cache[url] ||= (() => { const t = loader.load(url, () => R0()); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })());
       },
+      model(url) {
+        return (models[url] ||= new Promise((resolve, reject) => gltf.load(url, (asset) => { R0(); resolve(asset.scene); }, undefined, reject)));
+      },
     };
   }
   const R0 = () => { if (cur) render(); }; // redraw when a texture arrives or the stage resizes while paused
   new ResizeObserver(R0).observe(el);
 
   function build(e) {
-    const { camera, pmrem, once, img } = G;
+    const { camera, pmrem, once, img, model } = G;
     const D2R = Math.PI / 180, TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
     const PLANETS = "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/textures/planets/";
     const scene = new THREE.Scene(), world = scene;
@@ -3167,7 +3170,20 @@ void main() {
       box(13.6, 5, 13.6, grey, parent, 0, 99.5, -22);
       for (let y = 20; y < 146; y += 18) box(12.3, 0.4, 12.3, grey, parent, 0, y, -22);
       const arms = [-1, 1].map((sd) => { const pv = new THREE.Group(); pv.position.set(sd * 6, 99.75, -16); parent.add(pv); box(1.6, 2.5, 36, std("#3a3d42", { metalness: 0.5, roughness: 0.5 }), pv, 0, 0, 18); box(0.4, 0.4, 34, std("#d0d0d0"), pv, -sd * 0.9, 1.4, 18); return [pv, sd]; });
-      return (a) => arms.forEach(([pv, sd]) => (pv.rotation.y = -sd * a));
+      // Open outward as \\ /; zero is the parallel catching position. The previous sign crossed the two arms into an X.
+      return (a) => arms.forEach(([pv, sd]) => (pv.rotation.y = sd * a));
+    }
+    // CC0 GLB scenery from Kayquer's Low Poly City Kit. Each template is fetched once and cloned into every launch site.
+    function siteScenery(parent, land) {
+      const assets = land === "sand"
+        ? [["fabrica", -150, -80, 18, 0.15], ["galpao", 125, -105, 20, -0.35], ["caixa_dagua", -100, 130, 15, 0], ["usina_solar", 145, 135, 19, 0.5], ["caminhao", 76, -66, 12, 0.3], ["araucaria", -175, 110, 14, 0]]
+        : [["centro_tecnologia", -150, -100, 20, 0.15], ["fabrica", 135, -110, 17, -0.25], ["galpao", -115, 125, 20, 0.4], ["caixa_dagua", 135, 110, 15, 0], ["usina_solar", 165, 50, 16, 0.65], ["caminhao", 72, -70, 12, 0.15], ["araucaria", -180, 65, 14, 0]];
+      for (const [name, x, z, scale, yaw] of assets) model(`/assets/scenery/${name}.glb`).then((template) => {
+        const prop = template.clone(true);
+        prop.position.set(x, 1, z); prop.rotation.y = yaw; prop.scale.setScalar(scale);
+        prop.traverse((node) => { if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; } });
+        parent.add(prop); R0();
+      }).catch(() => console.warn(`Could not load scenery asset: ${name}`));
     }
     // Starbase for the booster catch: sand, the Gulf to the east, the mount and tower
     function starbase() {
@@ -3475,6 +3491,7 @@ diffuseColor.a *= (1.0 - smoothstep(uRim.x, uRim.y, dd)) * (uRim.z > 0.0 ? smoot
       const siteF = spotFrame(K.site.spot, K.site.az * D2R, E.R0); site.matrix.copy(siteF);
       const P = K.pad(site);
       { const a = (P.coastAz - K.site.az) * D2R; siteGround(site, { land: P.land, coast: [Math.cos(a), Math.sin(a), P.coast] }); }
+      siteScenery(site, P.land);
       clouds(E.spin, { n: 520, inner: 2500, outer: 42000, y0: 1300, y1: 2600, seed: 9, frame: siteF }); // fair-weather cumulus round the launch site
       let seaG = null, moonG = null;
       if (K.sea) { seaG = new THREE.Group(); seaG.matrixAutoUpdate = false; seaG.matrix.copy(spotFrame(K.land.spot, K.land.az * D2R, E.R0)); E.spin.add(seaG); }

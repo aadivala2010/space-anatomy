@@ -118,9 +118,13 @@ function makeLand(list, stage, info) {
       // far from the body (its ground a blur) the drawn angle simply follows the map
       else if (Math.hypot(w.p[0] - c[0], w.p[1] - c[1]) > (pm ? 1737 : 6378) + 5000) av = a + TAU * Math.round((av - a) / TAU);
       else { // any lag is made up quickly while high (the ground a blur), gently once low
-        const da = wrap(a - last), up = Math.hypot(w.p[0] - c[0], w.p[1] - c[1]) - (pm ? 1737 : 6378), fx = FIX * (1 + 12 * Math.min(1, Math.max(0, (up - 150) / 800)));
+        const dockedF9 = FL?.c.kind === "f9flight" && t >= FL.c.tDock && t <= FL.c.tUndock;
+        const da = dockedF9
+          ? Math.sqrt(398600.4 / (6378 + 420) ** 3) * (t - T[T.length - 1])
+          : wrap(a - last);
+        const up = Math.hypot(w.p[0] - c[0], w.p[1] - c[1]) - (pm ? 1737 : 6378), fx = FIX * (1 + 12 * Math.min(1, Math.max(0, (up - 150) / 800)));
         ex = up < 150 && Math.abs(da) <= CAP;
-        av += Math.abs(da) <= CAP ? da + Math.max(-fx, Math.min(fx, wrap(a - av))) : Math.sign(da) * CAP + Math.max(-fx, Math.min(fx, wrap(a - av))) * Math.min(1, Math.max(0, (up - 150) / 800));
+        av += dockedF9 ? Math.min(CAP, da) : Math.abs(da) <= CAP ? da + Math.max(-fx, Math.min(fx, wrap(a - av))) : Math.sign(da) * CAP + Math.max(-fx, Math.min(fx, wrap(a - av))) * Math.min(1, Math.max(0, (up - 150) / 800));
       }
       last = a;
       T.push(t); A.push(av); P.push(pm); R.push(a); EX.push(ex);
@@ -130,6 +134,7 @@ function makeLand(list, stage, info) {
     // then backwards: wherever the craft is low and slow (an entry, a landing) the drawn angle is the map's exactly; any lag
     // left from a warped orbit is wound in before that, at 0.1 rad/s on top of the globe's roll, while the ground is a blur
     for (let i = A.length - 1, cc = 0; i >= 0; i--) {
+      if (FL?.c.kind === "f9flight" && T[i] >= FL.c.tDock && T[i] <= FL.c.tUndock) { cc = 0; continue; }
       if (EX[i]) cc = wrap(R[i] - A[i]);
       else if (P[i] !== P[i + 1]) cc = 0;
       else cc -= Math.sign(cc) * Math.min(Math.abs(cc), 0.1 / 60);
@@ -1893,9 +1898,9 @@ diffuseColor.a *= (1.0 - smoothstep(uRim.x, uRim.y, dd)) * (uRim.z > 0.0 ? smoot
     G.renderer.domElement.style.opacity = info.playing() ? Math.min(1, (now - cutAt) / 350).toFixed(3) : "1";
     const ti = e.R.title ? e.R.title(s) || e.m.title : !e.span && s > e.m.dur && e.m.held ? e.m.held : e.m.title;
     if (capT.textContent !== ti) capT.textContent = ti;
-    e.R.frame(s, dt);
-    render();
-    adapt(now);
+      e.R.frame(s, dt);
+      adapt(now);
+      render();
   }
 }
 

@@ -243,6 +243,7 @@ export function makeModels(K) {
     decal(root, side(2.1) + 0.012, 1.7, 2.5, 1.35, 0.42, 160, 84, flagArt, side(1.7) + 0.012);
     decal(root, side(2.95) + 0.012, 2.75, 3.15, -1.2, 0.7, 256, 64, (g, w, h) => spacex(g, w / 2, h / 2, h * 0.7, "#101214", false), side(2.75) + 0.012);
     // docking adapter under the nose cone, and the cone on its forward hinge
+    mesh(new THREE.RingGeometry(0.62, 0.99, 64).rotateX(-Math.PI / 2), white, root, 0, 3.3, 0);
     cyl(0.62, 0.66, 3.3, 3.52, std("#a2a6ab", { metalness: 0.85, roughness: 0.3 }), root, 48);
     mesh(new THREE.TorusGeometry(0.62, 0.05, 8, 48).rotateX(Math.PI / 2), std("#c9ccd0", { metalness: 0.8, roughness: 0.3 }), root, 0, 3.53, 0);
     const hinge = new THREE.Group(); hinge.position.set(0, 3.32, 1.0); root.add(hinge);
@@ -263,6 +264,7 @@ export function makeModels(K) {
         for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const k = 0.8 + 0.4 * r(); g.fillStyle = `rgb(${18 * k},${30 * k},${62 * k})`; g.fillRect(x0 + i * cw + 1, h * 0.07 + j * ch + 1, cw - 2, ch - 2); }
       });
       cyl(1.83, 1.83, -3.62, -0.02, std("#ffffff", { map: tt, roughness: 0.35, metalness: 0.1 }), tg, 96, true);
+      mesh(new THREE.CircleGeometry(1.83, 96).rotateX(Math.PI / 2), dark, tg, 0, -3.65, 0);
       cyl(1.86, 1.86, -3.7, -3.56, std("#b8bcc1", { metalness: 0.8, roughness: 0.35 }), tg, 96);
       const finShape = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(0.62, 0), new THREE.Vector2(0.62, 0.55), new THREE.Vector2(0, 1.55)]);
       const fg = once("dFin", () => new THREE.ExtrudeGeometry(finShape, { depth: 0.07, bevelEnabled: false }).translate(0, 0, -0.035).rotateY(-Math.PI / 2));
@@ -277,6 +279,7 @@ export function makeModels(K) {
     const R = F9.R, s2 = new THREE.Group(); root.add(s2);
     const s2T = ctex("f9s2", 1024, 1024, (g, w, h) => { g.fillStyle = "#f2f3f4"; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(60,64,70,.08)"; for (const f of [0.18, 0.42, 0.66]) g.fillRect(0, f * h, w, 3); });
     cyl(R, R, F9.is, F9.s2, std("#ffffff", { map: s2T, roughness: 0.4 }), s2, 96, true);
+    mesh(new THREE.RingGeometry(0.5, R, 96).rotateX(Math.PI / 2), std("#303033", { roughness: 0.7 }), s2, 0, F9.is + 0.02, 0);
     cyl(R + 0.03, R + 0.03, F9.s2 - 0.22, F9.s2, std("#2b2d31", { roughness: 0.5, metalness: 0.4 }), s2, 96);
     label(s2, R + 0.012, 49.8, 56.6, 0, 1.15, (g, w, h) => spacex(g, w / 2, h / 2, w * 0.84));
     // Merlin Vacuum: the niobium nozzle extension glows red-hot while it fires; hidden in the interstage until staging
@@ -432,6 +435,7 @@ export function makeModels(K) {
     const NOSE = (y) => R * Math.pow(Math.max(0, 1 - ((y - SS.bay) / (SS.sTop - SS.bay)) ** 2), 0.62);
     const noseProf = Array.from({ length: 29 }, (_, i) => { const y = SS.bay + ((SS.sTop - SS.bay) * i) / 28; return [NOSE(y), y]; });
     const hull = [cyl(R, R, 0, SS.bay, steel, body, 128, true), lathe(noseProf, std("#ffffff", { map: steelSkin("shipNose", SS.bay, SS.sTop, { seed: 23 }).map, metalness: 0.95, roughness: 0.32 }), body, 128)];
+    mesh(new THREE.CircleGeometry(R, 96).rotateX(Math.PI / 2), dark, body, 0, 0.02, 0);
     // heat shield: tiles over the windward half (+x), from the skirt up over the nose
     const tSide = Math.PI / 2, half = Math.PI * 1.06;
     mesh(new THREE.CylinderGeometry(R + 0.03, R + 0.03, SS.bay - 0.6, 96, 1, true, tSide - half / 2, half), tileMat(3, 9), body, 0, (SS.bay + 0.6) / 2, 0);
@@ -546,6 +550,7 @@ export function makeModels(K) {
       g.fillStyle = "#1a1b1d"; for (let i = 0; i < 24; i++) { const a = SVF - 1.2 + i * 0.27; span(g, w, h, SV.base, SV.sic, a, a + 0.05, 39.4, 40.2); } // forward skirt vents
     });
     cyl(R1, R1, SV.base, SV.sic, std("#ffffff", { map: sic, roughness: 0.5 }), s1, 128, true);
+    mesh(new THREE.CircleGeometry(R1, 96).rotateX(-Math.PI / 2), black, s1, 0, SV.sic - 0.02, 0);
     const itT = ctex("svIT", 1024, 128, (g, w, h) => { g.fillStyle = paint; g.fillRect(0, 0, w, h); g.fillStyle = "#151618"; for (let i = 0; i < 8; i += 2) span(g, w, h, 0, 1, SVF + (i * Math.PI) / 4 + 0.2, SVF + ((i + 1) * Math.PI) / 4 + 0.2, 0, 1); });
     cyl(R1 + 0.04, R1 + 0.04, SV.fuel, SV.it, std("#ffffff", { map: itT, roughness: 0.55, normalMap: normal("svITN", 1024, 32, (g, w, h) => { for (let x = 0; x < w; x++) { const v = 128 + 120 * Math.sin((x / w) * TAU * 120); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, 0, 1, h); } }, 3) }), s1, 128, true);
     label(s1, R1 + 0.02, 34.6, 35.8, SVF - 0.18, 2.2, flagArt, 80);
@@ -553,6 +558,8 @@ export function makeModels(K) {
     // base: thrust structure and heat shield, the five F-1s (dark film-cooled nozzle extensions), engine fairings, fins
     lathe([[R1 - 0.7, 5.36], [R1 - 0.12, 5.6], [R1, SV.base]], std("#2c2b29", { roughness: 0.85 }), s1, 96);
     mesh(new THREE.CircleGeometry(R1 - 0.6, 64).rotateX(Math.PI / 2), std("#3a3836", { roughness: 0.9 }), s1, 0, 5.36, 0);
+    for (const [x, z] of [[0, 0], ...Q.map((a) => [Math.sin(a) * 3.2, Math.cos(a) * 3.2])])
+      cyl(0.66, 0.66, 4.7, 5.4, black, s1, 24).position.set(x, 5.05, z);
     const f1T = ctex("f1", 512, 256, (g, w, h) => { g.fillStyle = "#4a4541"; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 3) { g.fillStyle = `rgba(0,0,0,${0.25 + 0.2 * Math.sin(x)})`; g.fillRect(x, 0, 1.4, h * 0.56); } g.fillStyle = "#121212"; g.fillRect(0, h * 0.56, w, h * 0.44); }, { srgb: true });
     const f1m = { out: std("#ffffff", { map: f1T, metalness: 0.55, roughness: 0.55 }), in: std("#2a2420", { metalness: 0.4, roughness: 0.7, side: THREE.BackSide, emissive: new THREE.Color("#ffb070"), emissiveIntensity: 0 }) };
     const F1 = [[0, 0], ...Q.map((a) => [Math.sin(a) * 3.2, Math.cos(a) * 3.2])];
@@ -571,14 +578,18 @@ export function makeModels(K) {
     // S-II: five J-2s inside the interstage, "UNITED STATES" down the side
     const j2m = engineMats("#45423f", "#2a2826", "#cfd8ff"), J2 = [[0, 0], ...Q.map((a) => [Math.sin(a) * 2.7, Math.cos(a) * 2.7])];
     for (const [x, z] of J2) bell(s2, bellGeo("j2", 1.0, 0.4, 3.0, 0.8, 36), j2m, x, 41.8, z, 1.0);
+    for (const [x, z] of J2) cyl(0.42, 0.42, 44.6, SV.is + 0.1, black, s2, 24).position.set(x, (44.6 + SV.is + 0.1) / 2, z);
     cyl(R1, R1, SV.is, SV.s2, std("#ffffff", { map: ctex("svS2", 1024, 1024, (g, w, h) => { g.fillStyle = paint; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(0,0,0,.12)"; for (const f of [0.23, 0.42, 0.62, 0.81]) g.fillRect(0, f * h, w, 2); g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(0, 2, w, 3); g.fillRect(0, h - 5, w, 3); }), roughness: 0.5 }), s2, 128, true);
+    mesh(new THREE.CircleGeometry(R1, 96).rotateX(-Math.PI / 2), black, s2, 0, SV.s2 - 0.02, 0);
     mesh(new THREE.CircleGeometry(R1, 64).rotateX(Math.PI / 2), black, s2, 0, SV.is + 0.05, 0);
     label(s2, R1 + 0.02, 48.9, 64.6, SVF + 0.28, 1.2, vtext("UNITED STATES", "#151618"), 48);
     // S-IVB with its aft interstage cone (stays with the S-II), the roll pattern on its aft skirt, the APS pods
     lathe([[R1 + 0.02, SV.s2], [R1 - 0.05, SV.s2 + 0.3], [R3 + 0.04, SV.ais]], std(paint, { roughness: 0.5, side: THREE.DoubleSide }), s2, 128);
     for (const a of Q) { const s = skin(s2, a, (R1 + R3) / 2, 68.8); s.rotation.x = -17 * D2R; box(0.42, 2.0, 0.3, white, s, 0, 0, 0.15); }
     bell(s4b, bellGeo("j2", 1.0, 0.4, 3.0, 0.8, 36), j2m, 0, 67.8, 0, 1.0);
+    cyl(0.42, 0.42, 70.6, SV.ais + 0.1, black, s4b, 24);
     cyl(R3, R3, SV.ais, SV.s4, std("#ffffff", { map: ctex("svS4", 1024, 1024, (g, w, h) => { g.fillStyle = paint; g.fillRect(0, 0, w, h); g.fillStyle = "#151618"; for (const a of [SVF - Math.PI / 4, SVF + (3 * Math.PI) / 4]) span(g, w, h, SV.ais, SV.s4, a, a + Math.PI / 2, SV.ais, 75.5); g.fillStyle = "rgba(0,0,0,.14)"; for (const f of [0.3, 0.55, 0.75]) g.fillRect(0, f * h, w, 2); }), roughness: 0.5 }), s4b, 128, true);
+    mesh(new THREE.CircleGeometry(R3, 96).rotateX(-Math.PI / 2), black, s4b, 0, SV.s4 - 0.02, 0);
     mesh(new THREE.CircleGeometry(R3, 64).rotateX(Math.PI / 2), black, s4b, 0, SV.ais + 0.05, 0);
     for (const a of [SVF + Math.PI / 2, SVF - Math.PI / 2]) { const s = skin(s4b, a, R3, 72.6); mesh(once("aps", () => new THREE.CapsuleGeometry(0.5, 1.6, 6, 16)), white, s, 0, 0, 0.32); box(0.5, 1.2, 0.3, black, s, 0, -0.2, 0.62); }
     cyl(R3 + 0.02, R3 + 0.02, SV.s4, SV.iu, std("#ffffff", { map: ctex("svIU", 1024, 64, (g, w, h) => { g.fillStyle = "#c7c9cb"; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(0,0,0,.3)"; for (let x = 0; x < w; x += w / 16) g.fillRect(x, 0, 2, h); g.fillRect(0, 0, w, 3); g.fillRect(0, h - 3, w, 3); }), metalness: 0.5, roughness: 0.4 }), s4b, 128, true);
@@ -741,6 +752,7 @@ export function makeModels(K) {
       const g = new THREE.Group(); g.position.x = sd * XB; root.add(g);
       lathe([[2.7, 1.4], [2.7, 1.64], [2.62, 1.7], [1.91, 4.6], [1.89, 5.0]], std("#ebebe7", { roughness: 0.6, side: THREE.DoubleSide }), g, 96);
       bell(g, once("srbNoz", () => latheGeo([[1.93, 0], [1.93, 0.12], [1.76, 0.4], [1.52, 0.9], [1.34, 1.4], [1.3, 1.6]], 64)), { out: std("#2c2b29", { roughness: 0.7, metalness: 0.2 }), in: std("#141210", { roughness: 0.9, side: THREE.BackSide, emissive: new THREE.Color("#ffd9a0"), emissiveIntensity: 0 }) }, 0, 0, 0);
+      mesh(new THREE.RingGeometry(1.34, 2.7, 64).rotateX(Math.PI / 2), std("#2c2b29", { roughness: 0.8 }), g, 0, 1.42, 0);
       const seg = cyl(RB, RB, 5.0, 48.4, srbM, g, 96, true); seg.rotation.y = sd < 0 ? SLF + Math.PI : SLF;
       for (const y of [13, 21, 29, 37]) cyl(RB + 0.05, RB + 0.05, y - 0.22, y + 0.22, white, g, 96, true); // field joints
       const nose = Array.from({ length: 17 }, (_, i) => { const f = i / 16, y = 48.4 + f * 6.8; return [y < 49.4 ? RB - (y - 48.4) * 0.09 : (RB - 0.09) * Math.pow(1 - (y - 49.4) / 5.8, 0.78) * (1 - 0.04 * ((y - 49.4) / 5.8)), y]; });

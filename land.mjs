@@ -698,27 +698,6 @@ void main() {
       hemi.color.set("#000"); hemi.groundColor.set(below); hemi.intensity = 0.35;
       sun.color.set("#fffaf2"); sun.intensity = 3.6;
     }
-    // atmosphere limb: fresnel rim, lit on the day side
-    function rim(color, power, sunDir) {
-      return new THREE.ShaderMaterial({
-        uniforms: { c: { value: new THREE.Color(color) }, p: { value: power }, sunW: { value: sunDir } },
-        vertexShader: `#include <common>
-#include <logdepthbuf_pars_vertex>
-varying vec3 vN; varying vec3 vV; varying vec3 vW;
-void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vW = normalize(mat3(modelMatrix) * normal); vN = normalize(normalMatrix * normal);
-vec4 mv = viewMatrix * wp; vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv;
-#include <logdepthbuf_vertex>
-}`,
-        fragmentShader: `#include <common>
-#include <logdepthbuf_pars_fragment>
-uniform vec3 c; uniform float p; uniform vec3 sunW; varying vec3 vN; varying vec3 vV; varying vec3 vW;
-void main() {
-#include <logdepthbuf_fragment>
-float f = pow(clamp(1.0 - dot(vN, vV), 0.0, 1.0), p); float day = smoothstep(-0.3, 0.3, dot(vW, sunW));
-gl_FragColor = vec4(c * f * day, 1.0); }`,
-        blending: THREE.AdditiveBlending, transparent: true, depthWrite: false,
-      });
-    }
     // a textured planet, placed and turned by the flight each frame: put(v) puts its centre at v (m), shrunk (same angular
     // size) when far so it stays inside the depth range; spin.quaternion turns its ground. 512 segments keep the facets
     // within ~120 m of the true sphere, which the ground patches at the sites sit on.
@@ -742,7 +721,6 @@ gl_FragColor = vec4(c * f * day, 1.0); }`,
         // the cloud layer sits 7.6 km up: from below it would read as an overcast smear, so it fades in above ~10 km
         cl = new THREE.Mesh(sph(R0 * 1.0012, 256), new THREE.MeshLambertMaterial({ map: img(PLANETS + "earth_clouds_2048.png", true), transparent: true, depthWrite: false }));
         spin.add(cl);
-        g.add(new THREE.Mesh(sph(R0 * 1.0095, 256), rim(new THREE.Color(0.32, 0.6, 1.25).multiplyScalar(1.05), 3.6, sunW.value)));
       } else {
         const mt = img(PLANETS + "moon_1024.jpg", true);
         surf = new THREE.Mesh(sph(R0), new THREE.MeshStandardMaterial({ map: mt, bumpMap: mt, bumpScale: 2.5, roughness: 1, metalness: 0 }));

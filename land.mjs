@@ -162,27 +162,8 @@ function makeLand(list, stage, info) {
   const capT = el.querySelector("b"), capE = el.querySelector("span"), capI = el.querySelector("em");
 
   let THREE = null, X = null, loading = null, G = null, cur = null, lastS = null, hudv = null, dead = false, cutAt = 0, lastNow = 0, waitT = null;
-  // adaptive quality: the pixel ratio steps down while frames arrive slower than the display wants them, and creeps
-  // back up when there is headroom; at the top it swaps the cheap FXAA for 4x MSAA, the first thing given up again
-  // (ema = smoothed frame interval, min = the display's own interval, ms)
-  const DRS = { pr: 1, ema: 0, min: 1e9, last: 0, at: 0, hold: 0, msaa: false };
-  function adapt(now) {
-    const dt = now - DRS.last;
-    DRS.last = now;
-    if (!info.playing() || document.hidden || dt <= 0 || dt > 250) return; // pauses, seeks and stalls say nothing about the GPU
-    DRS.min = Math.min(DRS.min * 1.001, Math.max(4, dt));
-    DRS.ema = DRS.ema ? DRS.ema + (dt - DRS.ema) * 0.08 : dt;
-    if (now - DRS.at < 1200) return;
-    const goal = Math.max(16.7, DRS.min), top = Math.min(devicePixelRatio, 2);
-    let pr = DRS.pr;
-    if (DRS.ema > goal * 1.3 && DRS.msaa) { G.aa(false); DRS.hold = now + 30000; DRS.at = now; DRS.ema = 0; return; }
-    if (DRS.ema < goal * 1.05 && pr >= top && !DRS.msaa && now > DRS.hold) { G.aa(true); DRS.at = now; DRS.ema = 0; return; }
-    if (DRS.ema > goal * 1.3 && pr > 0.55) { pr = Math.max(0.55, pr * 0.84); DRS.hold = now + 20000; }
-    else if (DRS.ema < goal * 1.08 && pr < top && now > DRS.hold) pr = Math.min(top, pr * 1.12);
-    else return;
-    DRS.pr = pr; DRS.at = now; DRS.ema = 0;
-    G.renderer.setPixelRatio(pr); G.composer.setPixelRatio(pr); G.w = 0; // render() resizes the targets
-  }
+  // Keep render targets stable throughout playback; changing quality clears the displayed frame.
+  const pixelRatio = Math.min(Math.max(devicePixelRatio, 1.25), 1.5);
   function load() {
     const U = "https://cdn.jsdelivr.net/npm/three@0.160.0/", J = U + "examples/jsm/postprocessing/";
     loading ||= Promise.all([U + "+esm", J + "EffectComposer.js/+esm", J + "RenderPass.js/+esm", J + "UnrealBloomPass.js/+esm", J + "OutputPass.js/+esm", J + "ShaderPass.js/+esm", J + "Pass.js/+esm", U + "examples/jsm/shaders/FXAAShader.js/+esm", U + "examples/jsm/utils/BufferGeometryUtils.js/+esm", U + "examples/jsm/loaders/GLTFLoader.js/+esm"].map((u) => import(u)))
@@ -200,8 +181,7 @@ function makeLand(list, stage, info) {
   // one renderer + bloom chain shared by every scene
   function shared() {
     const renderer = new THREE.WebGLRenderer({ antialias: false, logarithmicDepthBuffer: true, powerPreference: "high-performance" });
-    DRS.pr = Math.min(devicePixelRatio, 1.25);
-    renderer.setPixelRatio(DRS.pr);
+    renderer.setPixelRatio(pixelRatio);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -241,11 +221,10 @@ void main() { gl_FragColor = texture2D(tFx, vUv); }`, depthTest: false, depthWri
     composer.addPass(new X.OutputPass());
     // anti-aliasing: FXAA on the finished image (MSAA on a half-float target costs too much on integrated GPUs)
     const fxaa = new X.ShaderPass(X.FXAAShader); composer.addPass(fxaa);
-    const aa = (on) => { DRS.msaa = on; fxaa.enabled = !on; for (const rt of [composer.renderTarget1, composer.renderTarget2]) { rt.samples = on ? 4 : 0; rt.dispose(); } };
     const pmrem = new THREE.PMREMGenerator(renderer), loader = new THREE.TextureLoader(), gltf = new X.GLTFLoader(), cache = {}, models = {};
     loader.setCrossOrigin("anonymous");
     return {
-      renderer, camera, composer, pass, pmrem, fxaa, aa, fxU, w: 0, h: 0, shake: 0, rt: 0, clock: { value: 0 }, // clock: rt as a shader uniform
+      renderer, camera, composer, pass, pmrem, fxaa, fxU, w: 0, h: 0, shake: 0, rt: 0, clock: { value: 0 }, // clock: rt as a shader uniform
       once: (k, f) => (cache[k] ||= f()),
       img(url, srgb) {
         return (cache[url] ||= (() => { const t = loader.load(url, () => R0()); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })());
@@ -1899,7 +1878,6 @@ diffuseColor.a *= (1.0 - smoothstep(uRim.x, uRim.y, dd)) * (uRim.z > 0.0 ? smoot
     const ti = e.R.title ? e.R.title(s) || e.m.title : !e.span && s > e.m.dur && e.m.held ? e.m.held : e.m.title;
     if (capT.textContent !== ti) capT.textContent = ti;
       e.R.frame(s, dt);
-      adapt(now);
       render();
   }
 }
